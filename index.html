@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lompat Katak Ceria - Matematika TK B</title>
+
+  <!-- Tailwind CSS CDN untuk utilitas responsif & tata letak modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts ramah anak (Fredoka & Nunito) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       VARIABEL TEMA & GAYA DASAR
+       ============================================================ */
+    :root {
+      --font-display: 'Fredoka', 'Nunito', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+      --pond-deep: #0b5c7a;
+      --pond-mid: #1496b5;
+      --pond-light: #3cd0d8;
+      --leaf-green: #2ebd59;
+      --leaf-dark: #1d8a3f;
+      --accent-sun: #ffd13b;
+      --accent-coral: #ff6b6b;
+      --panel-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #1b9ec2 0%, #0d6280 100%);
+      color: #16324f;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* ============================================================
+       ANIMASI TRANSISI ANTAR HALAMAN / MODE
+       ============================================================ */
+    .screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96) translateY(14px);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 10;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+      z-index: 20;
+    }
+
+    .screen.exiting {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04) translateY(-10px);
+      z-index: 15;
+    }
+
+    /* Animasi tirai gelombang air saat transisi masuk/keluar mode */
+    #transition-ripple {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(60, 208, 216, 0.95) 0%, rgba(11, 92, 122, 0.98) 100%);
+      clip-path: circle(0% at 50% 50%);
+      transition: clip-path 0.52s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    #transition-ripple.covering {
+      clip-path: circle(150% at 50% 50%);
+    }
+
+    /* ============================================================
+       GRID SYSTEM FLEKSIBEL SOLO MODE (LANDSCAPE VS PORTRAIT)
+       ============================================================ */
+    .solo-layout {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      background: linear-gradient(160deg, #0e6f8c 0%, #094963 100%);
+      /* Default Desktop / Tablet / HP Landscape: Split Screen Proporsional */
+      grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+      grid-template-rows: 1fr;
+      grid-template-areas: "stage controls";
+    }
+
+    .stage-area {
+      grid-area: stage;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(4, 34, 48, 0.45), inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+      background: #107b99;
+    }
+
+    .control-area {
+      grid-area: controls;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 0;
+      min-width: 0;
+      padding: 3.4rem 1rem 1rem 1rem; /* Ruang atas untuk tombol utilitas pojok kanan atas */
+      border-radius: 1.5rem;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(4, 34, 48, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+      overflow-y: auto;
+    }
+
+    /* Penyesuaian khusus untuk HP Landscape (tinggi layar sempit) */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .solo-layout {
+        gap: 0.5rem;
+        padding: 0.45rem;
+        grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
+      }
+      .control-area {
+        padding: 2.85rem 0.65rem 0.6rem 0.65rem;
+        gap: 0.45rem;
+      }
+      .question-visual-aid {
+        display: none !important;
+      }
+      .equation-text {
+        font-size: 1.85rem !important;
+      }
+      .answer-btn {
+        min-height: 50px !important;
+        padding: 0.45rem 0.75rem !important;
+      }
+    }
+
+    /* Teks adaptif: penuh di lanskap, dipendekkan di potret */
+    .label-short {
+      display: none;
+    }
+    .label-full {
+      display: inline;
+    }
+    .kbd-hint {
+      display: inline-flex;
+    }
+
+    /* ============================================================
+       LAYOUT POTRET / LAYAR SEMPIT (HP POTRET)
+       Kontrol di bawah simulasi, teks dipendekkan, tombol besar sentuh
+       ============================================================ */
+    @media (max-aspect-ratio: 1/1), (max-width: 767px) and (orientation: portrait) {
+      .solo-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1.32fr) auto;
+        grid-template-areas:
+          "stage"
+          "controls";
+        gap: 0.5rem;
+        padding: 0.5rem;
+      }
+
+      .stage-area {
+        border-radius: 1.25rem;
+      }
+
+      .control-area {
+        padding: 0.65rem 0.75rem 0.75rem 0.75rem;
+        gap: 0.5rem;
+        border-radius: 1.25rem;
+        overflow: visible;
+      }
+
+      /* Pendekkan teks di layar sempit */
+      .label-full {
+        display: none;
+      }
+      .label-short {
+        display: inline;
+      }
+      .kbd-hint {
+        display: none;
+      }
+
+      /* Panel soal & tombol lebih kompak namun tombol jawaban BESAR untuk sentuhan */
+      .hud-stats-grid {
+        gap: 0.4rem !important;
+      }
+      .hud-card {
+        padding: 0.35rem 0.55rem !important;
+      }
+      .question-box {
+        padding: 0.55rem 0.75rem !important;
+      }
+      .equation-text {
+        font-size: 2rem !important;
+        line-height: 1.1 !important;
+      }
+      .question-visual-aid {
+        margin-top: 0.3rem !important;
+        min-height: 26px !important;
+      }
+      .answer-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 0.65rem !important;
+      }
+      .answer-btn {
+        min-height: 68px !important;
+        font-size: 2rem !important;
+        border-radius: 1.15rem !important;
+      }
+      .control-helper-note {
+        display: none !important;
+      }
+    }
+
+    /* ============================================================
+       TOMBOL 3D CERIA & RAMAH SENTUHAN
+       ============================================================ */
+    .btn-3d {
+      position: relative;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-3d:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-2px);
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px) scale(0.97);
+    }
+
+    .btn-3d:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-play-main {
+      background: linear-gradient(180deg, #4ae56a 0%, #22b548 100%);
+      box-shadow: 0 7px 0 #157a2f, 0 12px 24px rgba(17, 110, 42, 0.4);
+      border: 3px solid #9df7af;
+    }
+    .btn-play-main:active:not(:disabled) {
+      box-shadow: 0 2px 0 #157a2f, 0 5px 12px rgba(17, 110, 42, 0.35);
+    }
+
+    .btn-choice-left {
+      background: linear-gradient(180deg, #ffda47 0%, #f5a623 100%);
+      box-shadow: 0 6px 0 #c2780a, 0 10px 18px rgba(194, 120, 10, 0.32);
+      border: 3px solid #fff0a6;
+      color: #4f2c00;
+    }
+    .btn-choice-left:active:not(:disabled) {
+      box-shadow: 0 2px 0 #c2780a;
+    }
+
+    .btn-choice-right {
+      background: linear-gradient(180deg, #5ce1e6 0%, #1eb4c9 100%);
+      box-shadow: 0 6px 0 #0e788a, 0 10px 18px rgba(14, 120, 138, 0.32);
+      border: 3px solid #bff8fa;
+      color: #053b47;
+    }
+    .btn-choice-right:active:not(:disabled) {
+      box-shadow: 0 2px 0 #0e788a;
+    }
+
+    /* ============================================================
+       ANIMASI DEKORATIF HALAMAN UTAMA
+       ============================================================ */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+
+    @keyframes frogHopIdle {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      45% { transform: translateY(-10px) scale(0.96, 1.05); }
+      55% { transform: translateY(-10px) scale(0.96, 1.05); }
+      85% { transform: translateY(2px) scale(1.05, 0.94); }
+    }
+
+    @keyframes cloudDrift {
+      0% { transform: translateX(-10%); }
+      50% { transform: translateX(10%); }
+      100% { transform: translateX(-10%); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes sunSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes butterflyFlutter {
+      0%, 100% { transform: translate(0, 0) rotate(-6deg) scale(1); }
+      25% { transform: translate(8px, -10px) rotate(6deg) scale(1.05); }
+      50% { transform: translate(16px, -2px) rotate(-4deg) scale(0.96); }
+      75% { transform: translate(6px, -12px) rotate(8deg) scale(1.04); }
+    }
+
+    @keyframes titleBounce {
+      0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+      50% { transform: rotate(1.5deg) translateY(-4px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    .animate-frog-idle {
+      animation: frogHopIdle 2.3s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .animate-cloud {
+      animation: cloudDrift 16s ease-in-out infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-sun-spin {
+      animation: sunSpin 26s linear infinite;
+      transform-origin: center;
+    }
+
+    .animate-butterfly {
+      animation: butterflyFlutter 4.2s ease-in-out infinite;
+    }
+
+    .animate-title-playful {
+      animation: titleBounce 3.2s ease-in-out infinite;
+    }
+
+    /* Gaya kartu buku cerita anak usia dini */
+    .kids-story-card {
+      background: linear-gradient(180deg, #fffef7 0%, #fff8e6 100%);
+      border: 5px solid #ffffff;
+      box-shadow: 0 18px 0 rgba(8, 72, 96, 0.28), 0 24px 42px rgba(4, 38, 54, 0.42);
+    }
+
+    .kids-title-3d {
+      text-shadow: 0 4px 0 #0f766e, 0 7px 14px rgba(13, 148, 136, 0.32);
+      -webkit-text-stroke: 2px #115e59;
+      paint-order: stroke fill;
+    }
+
+    /* Canvas selalu penuh mengikuti container */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Bar utilitas pojok kanan atas */
+    .utility-bar {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .util-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 0.9rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid rgba(14, 116, 144, 0.25);
+      box-shadow: 0 4px 12px rgba(6, 40, 56, 0.22);
+      color: #0e5a74;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .util-btn:hover {
+      transform: translateY(-2px);
+      background: #ffffff;
+    }
+
+    .util-btn:active {
+      transform: scale(0.93);
+    }
+
+    .util-btn.active-toggle {
+      background: linear-gradient(180deg, #e0f9ff 0%, #baeef9 100%);
+      border-color: #22b8cf;
+      color: #085f75;
+    }
+
+    .util-btn.muted-toggle {
+      background: rgba(255, 241, 242, 0.92);
+      border-color: #fda4af;
+      color: #be123c;
+    }
+
+    /* Toast notifikasi non-blocking (pengganti alert) */
+    #toast-box {
+      position: fixed;
+      top: 4rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    #toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       BAR UTILITAS POJOK KANAN ATAS: HUJAN, AUDIO BGM, FULL SCREEN
+       ============================================================ -->
+  <div class="utility-bar" aria-label="Kontrol Audio dan Layar Penuh">
+    <!-- Toggle Efek Hujan -->
+    <button id="btn-rain" class="util-btn active-toggle" title="Efek Hujan: Aktif" aria-label="Aktifkan atau matikan efek hujan">
+      <svg id="icon-rain" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+        <path d="M8 19v2"/><path d="M12 17v2"/><path d="M16 19v2"/>
+      </svg>
+    </button>
+
+    <!-- Toggle Audio BGM -->
+    <button id="btn-bgm" class="util-btn active-toggle" title="Audio BGM: Aktif" aria-label="Aktifkan atau matikan musik latar">
+      <svg id="icon-bgm-on" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <svg id="icon-bgm-off" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+        <line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </button>
+
+    <!-- Tombol Full Screen (Pojok Kanan Atas) -->
+    <button id="btn-fullscreen" class="util-btn" title="Layar Penuh (Full Screen)" aria-label="Layar Penuh">
+      <svg id="icon-fs-enter" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+        <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      <svg id="icon-fs-exit" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+        <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+        <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+        <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Toast Pesan Ramah -->
+  <div id="toast-box" role="status" aria-live="polite">
+    <div id="toast-content" class="px-5 py-2.5 rounded-full bg-white/95 text-sky-900 font-bold text-sm md:text-base shadow-xl border-2 border-sky-200 flex items-center gap-2">
+      <span>🐸</span>
+      <span id="toast-text">Selamat datang!</span>
+    </div>
+  </div>
+
+  <!-- Overlay Animasi Transisi Gelombang Air -->
+  <div id="transition-ripple">
+    <div class="text-white text-center animate-bounce">
+      <div class="text-6xl mb-2">🐸</div>
+      <div class="font-display text-2xl font-bold tracking-wide drop-shadow">Siap Melompat!</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       HALAMAN UTAMA (HOME SCREEN - DESAIN CERIA ANAK USIA DINI)
+       ============================================================ -->
+  <section id="screen-home" class="screen active overflow-y-auto">
+    <!-- Latar Belakang Dunia Kolam Kartun Penuh Warna -->
+    <div class="relative min-h-full w-full flex flex-col items-center justify-center p-3.5 sm:p-6 overflow-hidden"
+         style="background: linear-gradient(180deg, #67e8f9 0%, #38bdf8 34%, #22c55e 66%, #0ea5e9 72%, #0369a1 100%);">
+
+      <!-- Dekorasi Langit, Pelangi, Matahari Tersenyum, Kupu-Kupu & Tepi Kolam -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <!-- Pelangi Ceria di Langit -->
+        <svg class="absolute -top-6 left-1/2 -translate-x-1/2 w-[540px] sm:w-[760px] opacity-45" viewBox="0 0 600 260" fill="none">
+          <path d="M40 250 A260 220 0 0 1 560 250" stroke="#fb7185" stroke-width="18" stroke-linecap="round"/>
+          <path d="M62 250 A238 198 0 0 1 538 250" stroke="#fbbf24" stroke-width="18" stroke-linecap="round"/>
+          <path d="M84 250 A216 176 0 0 1 516 250" stroke="#4ade80" stroke-width="18" stroke-linecap="round"/>
+          <path d="M106 250 A194 154 0 0 1 494 250" stroke="#38bdf8" stroke-width="18" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Matahari Tersenyum dengan Sinar Berputar -->
+        <div class="absolute top-3 left-3 sm:top-5 sm:left-6 w-20 h-20 sm:w-28 sm:h-28">
+          <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <g class="animate-sun-spin">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="#fde047" stroke-width="8" stroke-dasharray="10 11" stroke-linecap="round"/>
+            </g>
+            <circle cx="60" cy="60" r="30" fill="#facc15" stroke="#fef08a" stroke-width="4"/>
+            <!-- Mata & Senyum Matahari -->
+            <circle cx="50" cy="55" r="3.2" fill="#713f12"/>
+            <circle cx="70" cy="55" r="3.2" fill="#713f12"/>
+            <ellipse cx="45" cy="62" rx="4" ry="2.4" fill="#fb7185" opacity="0.75"/>
+            <ellipse cx="75" cy="62" rx="4" ry="2.4" fill="#fb7185" opacity="0.75"/>
+            <path d="M51 64 Q60 73 69 64" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Awan Mengambang Lucu -->
+        <svg class="animate-cloud absolute top-11 right-10 w-32 sm:w-44 opacity-90" viewBox="0 0 160 70" fill="white">
+          <path d="M35 60h95a22 22 0 0 0 4-43.6A30 30 0 0 0 77 12a26 26 0 0 0-43 18A18 18 0 0 0 35 60z"/>
+        </svg>
+        <svg class="animate-cloud absolute top-28 left-6 w-24 sm:w-32 opacity-80" style="animation-delay: -5s;" viewBox="0 0 160 70" fill="white">
+          <path d="M35 60h95a22 22 0 0 0 4-43.6A30 30 0 0 0 77 12a26 26 0 0 0-43 18A18 18 0 0 0 35 60z"/>
+        </svg>
+
+        <!-- Kupu-Kupu Terbang Ceria -->
+        <div class="animate-butterfly absolute top-24 right-1/4 text-2xl sm:text-3xl select-none">🦋</div>
+        <div class="animate-butterfly absolute bottom-28 left-8 text-2xl sm:text-3xl select-none" style="animation-delay: -2s;">🐝</div>
+
+        <!-- Rumput & Gelombang Air Kolam di Bawah -->
+        <svg class="absolute bottom-0 left-0 w-full h-32 sm:h-40 opacity-50" viewBox="0 0 1440 200" preserveAspectRatio="none">
+          <path fill="#7ee8fa" d="M0,96L60,112C120,128,240,160,360,154.7C480,149,600,107,720,96C840,85,960,107,1080,122.7C1200,139,1320,149,1380,154.7L1440,160L1440,200L0,200Z"/>
+        </svg>
+      </div>
+
+      <!-- Kartu Buku Cerita Utama (Ramah Anak & Tidak Kaku) -->
+      <div class="kids-story-card relative z-10 w-full max-w-xl rounded-[2.25rem] p-4 sm:p-6 text-center">
+        <!-- Bingkai Garis Putus-Putus Ceria di Dalam Kartu -->
+        <div class="rounded-[1.75rem] border-[3px] border-dashed border-amber-300/90 p-3.5 sm:p-5 bg-white/60">
+
+          <!-- Pita Sapaan Ramah Anak -->
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-200 via-yellow-200 to-lime-200 text-amber-950 font-display font-bold text-xs sm:text-sm shadow-sm border-2 border-amber-300 mb-2">
+            <span>🌈</span>
+            <span>Petualangan Berhitung TK B • Main Solo</span>
+            <span>🐸</span>
+          </div>
+
+          <!-- Judul Kartun Besar & Menggemaskan -->
+          <h1 class="animate-title-playful font-display text-3xl sm:text-5xl font-bold text-emerald-400 kids-title-3d tracking-wide leading-tight">
+            Lompat Katak Ceria!
+          </h1>
+          <p class="text-sky-900 font-extrabold text-xs sm:text-base mt-1.5">
+            Yuk bantu <span class="text-emerald-600">Koko si Katak</span> melompati daun teratai sambil bermain Tambah &amp; Kurang! 🎈
+          </p>
+
+          <!-- Ilustrasi Interaktif Koko Katak, Capung Lucu & Kolam Teratai -->
+          <div class="relative mx-auto my-2.5 sm:my-3 w-60 h-36 sm:w-72 sm:h-40 flex items-center justify-center">
+            <svg viewBox="0 0 300 180" class="w-full h-full drop-shadow-md overflow-visible">
+              <!-- Riak Air Kolam -->
+              <ellipse cx="150" cy="146" rx="124" ry="24" fill="#38bdf8" opacity="0.35"/>
+              <ellipse cx="150" cy="146" rx="98" ry="17" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.75"/>
+
+              <!-- Bunga Teratai Pink di Kiri -->
+              <g transform="translate(46, 128) scale(0.8)">
+                <ellipse cx="0" cy="10" rx="28" ry="12" fill="#22c55e" stroke="#15803d" stroke-width="2.2"/>
+                <path d="M0 8 C-14 -8 -22 2 -12 10 Z" fill="#f472b6"/>
+                <path d="M0 8 C14 -8 22 2 12 10 Z" fill="#f472b6"/>
+                <path d="M0 10 C-10 -14 10 -14 0 10 Z" fill="#fbcfe8"/>
+                <circle cx="0" cy="4" r="4.5" fill="#fde047"/>
+              </g>
+
+              <!-- Bunga Teratai Kuning di Kanan -->
+              <g transform="translate(254, 130) scale(0.72)">
+                <ellipse cx="0" cy="10" rx="26" ry="11" fill="#22c55e" stroke="#15803d" stroke-width="2.2"/>
+                <path d="M0 8 C-14 -8 -22 2 -12 10 Z" fill="#fb923c"/>
+                <path d="M0 8 C14 -8 22 2 12 10 Z" fill="#fb923c"/>
+                <path d="M0 10 C-10 -14 10 -14 0 10 Z" fill="#fef08a"/>
+                <circle cx="0" cy="4" r="4" fill="#f43f5e"/>
+              </g>
+
+              <!-- Daun Teratai Utama -->
+              <g class="animate-float">
+                <path d="M66 138 C66 112 234 112 234 138 C234 164 186 170 150 166 L158 144 L136 165 C94 164 66 158 66 138 Z"
+                      fill="#2ebd59" stroke="#166534" stroke-width="3.5" stroke-linejoin="round"/>
+                <!-- Guratan Daun -->
+                <path d="M150 140 L100 130 M150 140 L96 146 M150 140 L202 130 M150 140 L204 148"
+                      stroke="#86efac" stroke-width="2.3" stroke-linecap="round" opacity="0.8"/>
+
+                <!-- Koko si Katak Ceria -->
+                <g class="animate-frog-idle">
+                  <!-- Kaki Belakang -->
+                  <ellipse cx="115" cy="128" rx="19" ry="12" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+                  <ellipse cx="185" cy="128" rx="19" ry="12" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+                  <!-- Badan -->
+                  <ellipse cx="150" cy="112" rx="35" ry="29" fill="#4ade80" stroke="#14532d" stroke-width="3.2"/>
+                  <!-- Perut Kuning Cerah -->
+                  <ellipse cx="150" cy="120" rx="23" ry="18" fill="#fef08a"/>
+                  <!-- Tangan Depan Melambai -->
+                  <path d="M124 116 Q106 104 111 92" fill="none" stroke="#14532d" stroke-width="3.8" stroke-linecap="round"/>
+                  <path d="M174 118 Q180 135 168 136" fill="none" stroke="#14532d" stroke-width="3.8" stroke-linecap="round"/>
+                  <!-- Kepala & Mata Besar -->
+                  <circle cx="130" cy="79" r="14.5" fill="#4ade80" stroke="#14532d" stroke-width="3"/>
+                  <circle cx="170" cy="79" r="14.5" fill="#4ade80" stroke="#14532d" stroke-width="3"/>
+                  <circle cx="130" cy="79" r="10" fill="#ffffff"/>
+                  <circle cx="170" cy="79" r="10" fill="#ffffff"/>
+                  <circle cx="132" cy="78" r="5.2" fill="#0f172a"/>
+                  <circle cx="168" cy="78" r="5.2" fill="#0f172a"/>
+                  <circle cx="134" cy="76" r="2.2" fill="#ffffff"/>
+                  <circle cx="170" cy="76" r="2.2" fill="#ffffff"/>
+                  <!-- Pipi Merona -->
+                  <ellipse cx="123" cy="100" rx="6.5" ry="4" fill="#fb7185" opacity="0.75"/>
+                  <ellipse cx="177" cy="100" rx="6.5" ry="4" fill="#fb7185" opacity="0.75"/>
+                  <!-- Senyum Lebar Ceria -->
+                  <path d="M135 98 Q150 113 165 98" fill="none" stroke="#14532d" stroke-width="3.3" stroke-linecap="round"/>
+                  <!-- Mahkota Bintang Emas -->
+                  <path d="M141 71 L145 60 L150 67 L155 60 L159 71 Z" fill="#facc15" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+                </g>
+              </g>
+
+              <!-- Balon Angka Kartun Melayang -->
+              <g transform="translate(242, 54)" class="animate-float" style="animation-delay: -1.1s;">
+                <rect x="-27" y="-20" width="56" height="36" rx="16" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
+                <text x="1" y="4" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="17" fill="#92400e">2+3=5</text>
+              </g>
+              <g transform="translate(52, 52)" class="animate-float" style="animation-delay: -2.2s;">
+                <rect x="-27" y="-20" width="56" height="36" rx="16" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>
+                <text x="1" y="4" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="17" fill="#075985">4-1=3</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Pilihan Mainan Berhitung (Tombol Balok Warna-Warni) -->
+          <div class="mb-4">
+            <div class="font-display text-sm sm:text-base font-bold text-amber-900 mb-2">
+              🎯 Mau main berhitung apa hari ini?
+            </div>
+            <div id="topic-selector" class="grid grid-cols-3 gap-2.5 max-w-md mx-auto">
+              <button data-topic="mix" class="topic-pill active-topic btn-3d px-2 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base border-2 transition-all bg-amber-300 border-amber-500 text-amber-950 shadow-[0_4px_0_#d97706]">
+                🎲 Campur
+              </button>
+              <button data-topic="add" class="topic-pill btn-3d px-2 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base border-2 transition-all bg-white border-sky-200 text-sky-900 hover:bg-emerald-50 shadow-[0_4px_0_#bae6fd]">
+                ➕ Tambah
+              </button>
+              <button data-topic="sub" class="topic-pill btn-3d px-2 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base border-2 transition-all bg-white border-sky-200 text-sky-900 hover:bg-sky-50 shadow-[0_4px_0_#bae6fd]">
+                ➖ Kurang
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol Besar Ajak Anak Bermain -->
+          <button id="btn-start-solo" class="btn-3d btn-play-main w-full max-w-sm mx-auto py-3.5 sm:py-4 px-6 rounded-[1.4rem] text-white font-display text-2xl sm:text-3xl font-bold tracking-wide flex items-center justify-center gap-3">
+            <span>🐸</span>
+            <span>Ayo Lompat!</span>
+            <span>▶</span>
+          </button>
+
+          <!-- Petunjuk Mini Bergambar Ceria -->
+          <div class="mt-4 pt-3 border-t-2 border-dashed border-amber-200 grid grid-cols-3 gap-2 text-xs sm:text-sm font-extrabold text-sky-950">
+            <div class="flex flex-col items-center gap-0.5 bg-emerald-50/90 rounded-2xl py-2 px-1 border border-emerald-200">
+              <span class="text-xl">🍃</span>
+              <span>Pilih Daun</span>
+            </div>
+            <div class="flex flex-col items-center gap-0.5 bg-amber-50/90 rounded-2xl py-2 px-1 border border-amber-200">
+              <span class="text-xl">🎉</span>
+              <span>Benar: Hore!</span>
+            </div>
+            <div class="flex flex-col items-center gap-0.5 bg-sky-50/90 rounded-2xl py-2 px-1 border border-sky-200">
+              <span class="text-xl">💦</span>
+              <span>Salah: Byur!</span>
+            </div>
+          </div>
+
+          <!-- Identitas Pembuat Karya (Warna & Gaya Disamakan Agar Jelas Terlihat) + Logo Instagram -->
+          <div class="mt-3.5 pt-3 border-t-2 border-dashed border-amber-200 flex flex-col items-center justify-center gap-2">
+            <div class="px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 shadow-sm">
+              <p class="font-display text-sm sm:text-base font-bold text-amber-950 tracking-wide">
+                Karya: Maslina Nurul Aini
+              </p>
+            </div>
+            <a href="https://www.instagram.com/nourainii__?cnvx=dnYzcmpscnlrbjQ0"
+               target="_blank"
+               rel="noopener noreferrer"
+               title="Kunjungi Instagram @nourainii__"
+               aria-label="Instagram Maslina Nurul Aini"
+               class="inline-flex items-center justify-center p-2.5 rounded-2xl bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 text-white shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+            </a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       LAYAR BERMAIN SOLO (RESPONSIF SPLIT-SCREEN / STACKED POTRET)
+       ============================================================ -->
+  <main id="screen-game" class="screen">
+    <div class="solo-layout">
+
+      <!-- AREA 1: SIMULASI KOLAM KATAK (CANVAS RESPONSIF) -->
+      <div class="stage-area" id="stage-container">
+        <canvas id="gameCanvas" aria-label="Area permainan Lompat Katak"></canvas>
+
+        <!-- Tombol Kembali ke Halaman Utama (Pojok Kiri Atas Canvas) -->
+        <div class="absolute top-3 left-3 z-20 flex items-center gap-2">
+          <button id="btn-back-home" class="util-btn !w-10 !h-10 !rounded-xl" title="Kembali ke Halaman Utama" aria-label="Halaman Utama">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+          </button>
+
+          <!-- Indikator Mode Solo & Progres di atas kolam -->
+          <div class="px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur-sm border-2 border-white/80 shadow-md flex items-center gap-2">
+            <span class="text-sm">🐸</span>
+            <span class="font-display font-bold text-xs sm:text-sm text-sky-900">
+              <span class="label-full">Solo • Soal </span>
+              <span class="label-short">Soal </span>
+              <span id="hud-progress-inline">1/10</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Banner Umpan Balik Cepat di dalam Canvas -->
+        <div id="stage-feedback" class="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-all duration-300 scale-90">
+          <div id="stage-feedback-pill" class="px-4 py-1.5 rounded-full font-display font-bold text-base sm:text-xl shadow-xl border-2 text-white bg-emerald-500 border-emerald-200 whitespace-nowrap">
+            Hebat! Lompat! 🌟
+          </div>
+        </div>
+      </div>
+
+      <!-- AREA 2: PANEL UI & KONTROL SOLO (DI SAMPING SAAT LANSKAP, DI BAWAH SAAT POTRET) -->
+      <aside class="control-area" aria-label="Panel Kontrol Pemain Solo">
+
+        <!-- Baris Status Pemain Solo: Skor, Nyawa, Progress Bar -->
+        <div class="flex flex-col gap-2">
+          <div class="hud-stats-grid grid grid-cols-2 gap-2.5">
+            <!-- Kartu Skor -->
+            <div class="hud-card rounded-2xl bg-gradient-to-br from-amber-50 to-yellow-100 border-2 border-amber-200 px-3 py-2 flex items-center justify-between shadow-sm">
+              <div class="flex items-center gap-1.5">
+                <span class="text-lg sm:text-xl">⭐</span>
+                <span class="text-xs font-extrabold text-amber-800 uppercase">
+                  <span class="label-full">Skor</span>
+                  <span class="label-short">Skor</span>
+                </span>
+              </div>
+              <span id="hud-score" class="font-display text-xl sm:text-2xl font-bold text-amber-700">0</span>
+            </div>
+
+            <!-- Kartu Nyawa -->
+            <div class="hud-card rounded-2xl bg-gradient-to-br from-rose-50 to-pink-100 border-2 border-rose-200 px-3 py-2 flex items-center justify-between shadow-sm">
+              <span class="text-xs font-extrabold text-rose-800 uppercase">
+                <span class="label-full">Nyawa</span>
+                <span class="label-short">❤️</span>
+              </span>
+              <div id="hud-hearts" class="flex items-center gap-0.5 text-base sm:text-lg" aria-label="Sisa nyawa">
+                ❤️❤️❤️
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar Loncatan -->
+          <div class="w-full bg-sky-100 rounded-full h-2.5 overflow-hidden border border-sky-200">
+            <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-500" style="width: 10%;"></div>
+          </div>
+        </div>
+
+        <!-- Kartu Soal Matematika TK B + Alat Bantu Hitung Visual -->
+        <div class="question-box rounded-2xl bg-gradient-to-b from-sky-50 to-white border-2 border-sky-200 p-3.5 text-center shadow-inner flex flex-col items-center justify-center flex-1">
+          <div class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-sky-600 mb-1">
+            <span class="label-full">Berapa hasilnya? Bantu Koko lompat!</span>
+            <span class="label-short">Hitung &amp; Pilih Daun:</span>
+          </div>
+
+          <!-- Persamaan Matematika Besar & Jelas -->
+          <div id="question-equation" class="equation-text font-display text-4xl sm:text-5xl font-bold text-sky-950 tracking-wide">
+            3 + 2 = ?
+          </div>
+
+          <!-- Bantuan Visual Buah/Bintang untuk Anak TK B -->
+          <div id="question-visual" class="question-visual-aid mt-2.5 flex flex-wrap items-center justify-center gap-1.5 min-h-[34px] px-2 py-1 rounded-xl bg-sky-100/60 border border-sky-200/70 w-full">
+            <!-- Diisi otomatis oleh JavaScript -->
+          </div>
+        </div>
+
+        <!-- Kontrol Jawaban Adaptif (2 Tombol Besar Touch-Friendly) -->
+        <div class="flex flex-col gap-2">
+          <div class="answer-grid grid grid-cols-2 gap-3">
+            <!-- Tombol Daun Kiri -->
+            <button id="btn-choice-0" class="btn-3d btn-choice-left answer-btn min-h-[76px] rounded-2xl p-3 flex flex-col items-center justify-center" aria-label="Pilih daun kiri">
+              <span class="text-[11px] font-extrabold uppercase opacity-80 flex items-center gap-1">
+                <span>🍃</span>
+                <span class="label-full">Daun Kiri</span>
+                <span class="label-short">Kiri</span>
+                <span class="kbd-hint ml-1 px-1.5 py-0.5 rounded bg-black/10 text-[10px]">⬅</span>
+              </span>
+              <span id="choice-val-0" class="font-display text-3xl sm:text-4xl font-bold leading-none mt-0.5">5</span>
+            </button>
+
+            <!-- Tombol Daun Kanan -->
+            <button id="btn-choice-1" class="btn-3d btn-choice-right answer-btn min-h-[76px] rounded-2xl p-3 flex flex-col items-center justify-center" aria-label="Pilih daun kanan">
+              <span class="text-[11px] font-extrabold uppercase opacity-80 flex items-center gap-1">
+                <span>🍃</span>
+                <span class="label-full">Daun Kanan</span>
+                <span class="label-short">Kanan</span>
+                <span class="kbd-hint ml-1 px-1.5 py-0.5 rounded bg-black/10 text-[10px]">➡</span>
+              </span>
+              <span id="choice-val-1" class="font-display text-3xl sm:text-4xl font-bold leading-none mt-0.5">4</span>
+            </button>
+          </div>
+
+          <p class="control-helper-note text-center text-[11px] font-bold text-slate-500">
+            Ketuk tombol di atas, ketuk daun langsung di kolam, atau tekan panah ⬅ / ➡
+          </p>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ============================================================
+       MODAL HASIL AKHIR (MENANG / COBA LAGI)
+       ============================================================ -->
+  <div id="modal-result" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-sky-950/65 backdrop-blur-sm">
+    <div id="modal-result-card" class="w-full max-w-md bg-white rounded-[2rem] border-4 border-amber-200 shadow-2xl p-6 text-center animate-pop">
+      <div id="result-emoji" class="text-6xl mb-2">🏆</div>
+      <h2 id="result-title" class="font-display text-3xl font-bold text-emerald-600">Hebat Sekali!</h2>
+      <p id="result-subtitle" class="text-slate-600 font-bold text-sm sm:text-base mt-1">
+        Koko berhasil menyeberangi seluruh kolam!
+      </p>
+
+      <!-- Bintang Pencapaian -->
+      <div id="result-stars" class="text-4xl my-3 tracking-widest">⭐⭐⭐</div>
+
+      <!-- Ringkasan Skor -->
+      <div class="grid grid-cols-2 gap-3 my-4">
+        <div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3">
+          <div class="text-xs font-extrabold uppercase text-amber-700">Skor Akhir</div>
+          <div id="result-score" class="font-display text-3xl font-bold text-amber-600">100</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3">
+          <div class="text-xs font-extrabold uppercase text-emerald-700">Soal Benar</div>
+          <div id="result-correct" class="font-display text-3xl font-bold text-emerald-600">10/10</div>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi -->
+      <div class="flex flex-col sm:flex-row gap-3 mt-4">
+        <button id="btn-play-again" class="btn-3d btn-play-main flex-1 py-3.5 px-5 rounded-2xl text-white font-display text-xl font-bold">
+          🔄 Main Lagi
+        </button>
+        <button id="btn-go-home" class="btn-3d flex-1 py-3.5 px-5 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 font-display text-xl font-bold shadow-md">
+          🏠 Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       JAVASCRIPT: AUDIO SYNTHESIZER, GENERATOR SOAL TK B & ENGINE GAME
+       ============================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. SISTEM AUDIO BGM & EFEK SUARA (WEB AUDIO API MANDIRI)
+         Tidak memerlukan file eksternal sehingga 100% stabil
+         ============================================================ */
+      const AudioEngine = {
+        ctx: null,
+        bgmEnabled: true,
+        bgmTimer: null,
+        stepIndex: 0,
+        rainNode: null,
+        rainGain: null,
+        rainEnabled: true,
+
+        // Melodi ceria bergaya marimba anak (C Mayor Pentatonik)
+        melodyNotes: [
+          523.25, 659.25, 783.99, 659.25,
+          880.00, 783.99, 659.25, 587.33,
+          523.25, 587.33, 659.25, 783.99,
+          659.25, 587.33, 523.25, 0
+        ],
+        bassNotes: [
+          261.63, 0, 196.00, 0,
+          220.00, 0, 196.00, 0,
+          174.61, 0, 196.00, 0,
+          261.63, 0, 196.00, 0
+        ],
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            if (this.bgmEnabled && !this.bgmTimer) {
+              this.startBGM();
+            }
+            this.updateRainSound();
+          } catch (err) {
+            console.warn('AudioContext belum tersedia:', err);
+          }
+        },
+
+        // Mulai loop musik latar ceria
+        startBGM() {
+          if (!this.ctx || !this.bgmEnabled) return;
+          this.stopBGM();
+          this.bgmTimer = setInterval(() => {
+            if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const mFreq = this.melodyNotes[this.stepIndex % this.melodyNotes.length];
+            const bFreq = this.bassNotes[this.stepIndex % this.bassNotes.length];
+
+            if (mFreq > 0) {
+              this.playTone(mFreq, now, 0.22, 'triangle', 0.055);
+            }
+            if (bFreq > 0) {
+              this.playTone(bFreq, now, 0.3, 'sine', 0.045);
+            }
+            this.stepIndex++;
+          }, 270);
+        },
+
+        stopBGM() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+        },
+
+        toggleBGM() {
+          this.bgmEnabled = !this.bgmEnabled;
+          if (this.bgmEnabled) {
+            this.init();
+            this.startBGM();
+          } else {
+            this.stopBGM();
+          }
+          this.updateRainSound();
+          return this.bgmEnabled;
+        },
+
+        // Suara rintik hujan lembut latar belakang
+        updateRainSound() {
+          if (!this.ctx) return;
+          try {
+            if (this.rainEnabled && this.bgmEnabled) {
+              if (!this.rainNode) {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                  output[i] = Math.random() * 2 - 1;
+                }
+                const whiteNoise = this.ctx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+                whiteNoise.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1100;
+                filter.Q.value = 0.7;
+
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.016;
+
+                whiteNoise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                whiteNoise.start(0);
+
+                this.rainNode = whiteNoise;
+                this.rainGain = gain;
+              } else if (this.rainGain) {
+                this.rainGain.gain.setTargetAtTime(0.016, this.ctx.currentTime, 0.2);
+              }
+            } else if (this.rainGain) {
+              this.rainGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
+            }
+          } catch (e) {
+            // Abaikan bila belum diizinkan browser
+          }
+        },
+
+        playTone(freq, startTime, duration, type, volume) {
+          if (!this.ctx) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.linearRampToValueAtTime(volume, startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+          } catch (e) {}
+        },
+
+        // Efek suara klik lembut
+        playClick() {
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          this.playTone(620, t, 0.08, 'sine', 0.1);
+        },
+
+        // Efek suara katak melompat (boing lucu)
+        playJump() {
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, t);
+            osc.frequency.exponentialRampToValueAtTime(580, t + 0.16);
+            osc.frequency.exponentialRampToValueAtTime(420, t + 0.24);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.27);
+          } catch (e) {}
+        },
+
+        // Efek suara benar + lompat-lompat senang
+        playCorrect() {
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          this.playTone(523.25, t, 0.14, 'triangle', 0.16);
+          this.playTone(659.25, t + 0.1, 0.14, 'triangle', 0.16);
+          this.playTone(783.99, t + 0.2, 0.18, 'triangle', 0.18);
+          this.playTone(1046.5, t + 0.31, 0.3, 'triangle', 0.18);
+        },
+
+        // Efek suara byur jatuh & tenggelam di air
+        playSplash() {
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+
+            // 1. Noise percikan air
+            const len = Math.floor(this.ctx.sampleRate * 0.55);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.18));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buf;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1400, t);
+            filter.frequency.exponentialRampToValueAtTime(320, t + 0.45);
+            filter.Q.value = 1.2;
+
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.28, t);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(this.ctx.destination);
+            noise.start(t);
+
+            // 2. Suara gelembung tenggelam (blub-blub-blub)
+            [0.14, 0.28, 0.42].forEach((delay, idx) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              const base = 260 - idx * 35;
+              osc.frequency.setValueAtTime(base, t + delay);
+              osc.frequency.exponentialRampToValueAtTime(base * 1.8, t + delay + 0.09);
+
+              g.gain.setValueAtTime(0.001, t + delay);
+              g.gain.linearRampToValueAtTime(0.12, t + delay + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.11);
+
+              osc.connect(g);
+              g.connect(this.ctx.destination);
+              osc.start(t + delay);
+              osc.stop(t + delay + 0.12);
+            });
+          } catch (e) {}
+        },
+
+        // Fanfare kemenangan akhir
+        playVictory() {
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.12, 0.24, 0.38, 0.54, 0.68];
+          notes.forEach((n, i) => {
+            this.playTone(n, t + times[i], i === 5 ? 0.5 : 0.18, 'triangle', 0.18);
+          });
+        }
+      };
+
+      /* ============================================================
+         2. GENERATOR SOAL PENJUMLAHAN & PENGURANGAN TK B
+         Bilangan kecil (1 - 10) disertai bantuan ikon visual
+         ============================================================ */
+      const VISUAL_ICONS = ['🍎', '🍓', '🍊', '⭐', '🌸', '🧁', '🦋', '🍇'];
+
+      function createMathQuestion(topicMode, prevEquation, lastCorrectSide, sameSideCount) {
+        let op = '+';
+        if (topicMode === 'add') {
+          op = '+';
+        } else if (topicMode === 'sub') {
+          op = '-';
+        } else {
+          op = Math.random() < 0.52 ? '+' : '-';
+        }
+
+        let a, b, answer, equation;
+        let attempts = 0;
+
+        do {
+          if (op === '+') {
+            // Penjumlahan TK B: hasil antara 2 sampai 10
+            a = Math.floor(Math.random() * 5) + 1; // 1..5
+            b = Math.floor(Math.random() * 5) + 1; // 1..5
+            answer = a + b;
+          } else {
+            // Pengurangan TK B: angka awal 2..9, hasil minimal 1 agar mudah dihitung
+            a = Math.floor(Math.random() * 8) + 2; // 2..9
+            b = Math.floor(Math.random() * (a - 1)) + 1; // 1..(a-1)
+            answer = a - b;
+          }
+          equation = `${a} ${op} ${b} = ?`;
+          attempts++;
+        } while (equation === prevEquation && attempts < 10);
+
+        // Buat 1 pengecoh jawaban yang dekat & masuk akal untuk anak TK B
+        const offsets = [-2, -1, 1, 2];
+        const validWrongs = offsets
+          .map(o => answer + o)
+          .filter(v => v >= 0 && v <= 12 && v !== answer);
+        const wrong = validWrongs[Math.floor(Math.random() * validWrongs.length)];
+
+        // Acak posisi daun benar (0 = Kiri, 1 = Kanan) tanpa terlalu sering sama
+        let correctSide = Math.random() < 0.5 ? 0 : 1;
+        if (sameSideCount >= 2 && correctSide === lastCorrectSide) {
+          correctSide = 1 - correctSide;
+        }
+
+        const choices = correctSide === 0 ? [answer, wrong] : [wrong, answer];
+        const icon = VISUAL_ICONS[Math.floor(Math.random() * VISUAL_ICONS.length)];
+
+        return {
+          a,
+          b,
+          op,
+          answer,
+          wrong,
+          equation,
+          choices,
+          correctSide,
+          icon
+        };
+      }
+
+      /* ============================================================
+         3. STATE UTAMA GAME & REFERENSI DOM
+         ============================================================ */
+      const TOTAL_QUESTIONS = 10;
+      const MAX_HEARTS = 3;
+
+      const dom = {
+        screenHome: document.getElementById('screen-home'),
+        screenGame: document.getElementById('screen-game'),
+        transitionRipple: document.getElementById('transition-ripple'),
+        stageContainer: document.getElementById('stage-container'),
+        canvas: document.getElementById('gameCanvas'),
+
+        btnStartSolo: document.getElementById('btn-start-solo'),
+        btnBackHome: document.getElementById('btn-back-home'),
+        topicPills: document.querySelectorAll('.topic-pill'),
+
+        btnRain: document.getElementById('btn-rain'),
+        btnBgm: document.getElementById('btn-bgm'),
+        iconBgmOn: document.getElementById('icon-bgm-on'),
+        iconBgmOff: document.getElementById('icon-bgm-off'),
+        btnFullscreen: document.getElementById('btn-fullscreen'),
+        iconFsEnter: document.getElementById('icon-fs-enter'),
+        iconFsExit: document.getElementById('icon-fs-exit'),
+
+        hudScore: document.getElementById('hud-score'),
+        hudHearts: document.getElementById('hud-hearts'),
+        hudProgressInline: document.getElementById('hud-progress-inline'),
+        hudProgressBar: document.getElementById('hud-progress-bar'),
+
+        questionEquation: document.getElementById('question-equation'),
+        questionVisual: document.getElementById('question-visual'),
+
+        btnChoice0: document.getElementById('btn-choice-0'),
+        btnChoice1: document.getElementById('btn-choice-1'),
+        choiceVal0: document.getElementById('choice-val-0'),
+        choiceVal1: document.getElementById('choice-val-1'),
+
+        stageFeedback: document.getElementById('stage-feedback'),
+        stageFeedbackPill: document.getElementById('stage-feedback-pill'),
+
+        modalResult: document.getElementById('modal-result'),
+        resultEmoji: document.getElementById('result-emoji'),
+        resultTitle: document.getElementById('result-title'),
+        resultSubtitle: document.getElementById('result-subtitle'),
+        resultStars: document.getElementById('result-stars'),
+        resultScore: document.getElementById('result-score'),
+        resultCorrect: document.getElementById('result-correct'),
+        btnPlayAgain: document.getElementById('btn-play-again'),
+        btnGoHome: document.getElementById('btn-go-home'),
+
+        toastBox: document.getElementById('toast-box'),
+        toastText: document.getElementById('toast-text')
+      };
+
+      const ctx = dom.canvas.getContext('2d');
+      let toastTimer = null;
+
+      function showToast(message) {
+        dom.toastText.textContent = message;
+        dom.toastBox.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toastBox.classList.remove('show');
+        }, 2300);
+      }
+
+      function showStageFeedback(text, isSuccess) {
+        dom.stageFeedbackPill.textContent = text;
+        dom.stageFeedbackPill.className = isSuccess
+          ? 'px-4 py-1.5 rounded-full font-display font-bold text-base sm:text-xl shadow-xl border-2 text-white bg-emerald-500 border-emerald-200 whitespace-nowrap'
+          : 'px-4 py-1.5 rounded-full font-display font-bold text-base sm:text-xl shadow-xl border-2 text-white bg-rose-500 border-rose-200 whitespace-nowrap';
+
+        dom.stageFeedback.style.opacity = '1';
+        dom.stageFeedback.style.transform = 'translateX(-50%) scale(1)';
+        clearTimeout(showStageFeedback._t);
+        showStageFeedback._t = setTimeout(() => {
+          dom.stageFeedback.style.opacity = '0';
+          dom.stageFeedback.style.transform = 'translateX(-50%) scale(0.88)';
+        }, 1150);
+      }
+
+      // State lengkap permainan Solo
+      const game = {
+        activeScreen: 'home', // 'home' | 'game'
+        topicMode: 'mix',     // 'mix' | 'add' | 'sub'
+        rainEnabled: true,
+
+        // Status ronde
+        phase: 'IDLE', // 'IDLE' | 'JUMP_CORRECT' | 'CELEBRATE' | 'SCROLL' | 'JUMP_WRONG' | 'SINK' | 'RESPAWN' | 'ENDED'
+        phaseTimer: 0,
+
+        score: 0,
+        hearts: MAX_HEARTS,
+        questionIndex: 0, // 0..TOTAL_QUESTIONS-1
+        correctCount: 0,
+        streak: 0,
+        lastCorrectSide: -1,
+        sameSideCount: 0,
+
+        currentQuestion: null,
+        nextQuestion: null,
+
+        // Dimensi logis canvas (CSS px)
+        width: 800,
+        height: 600,
+        time: 0,
+
+        // Koordinat normalisasi (0..1) agar fleksibel & responsif di segala rasio layar
+        basePad: { x: 0.5, y: 0.79, scale: 1, alpha: 1, tilt: 0 },
+        choicePads: [
+          { x: 0.28, y: 0.45, scale: 1, alpha: 1, sunk: false, sinkProgress: 0, value: 0, hover: false },
+          { x: 0.72, y: 0.45, scale: 1, alpha: 1, sunk: false, sinkProgress: 0, value: 0, hover: false }
+        ],
+        previewPads: [
+          { x: 0.32, y: 0.15, scale: 0.68, alpha: 0.72 },
+          { x: 0.68, y: 0.15, scale: 0.68, alpha: 0.72 }
+        ],
+
+        // State animasi scroll daun lama turun otomatis
+        scrollData: {
+          chosenIndex: 0,
+          oldBaseY: 0.79,
+          chosenStartX: 0.28,
+          chosenStartY: 0.45,
+          otherStartX: 0.72,
+          otherStartY: 0.45
+        },
+
+        // State animasi katak
+        frog: {
+          x: 0.5,
+          y: 0.79,
+          startX: 0.5,
+          startY: 0.79,
+          targetX: 0.5,
+          targetY: 0.79,
+          jumpArcY: 0,
+          scaleX: 1,
+          scaleY: 1,
+          rotation: 0,
+          alpha: 1,
+          lookDir: 0, // -1 kiri, 0 tengah, 1 kanan
+          expression: 'happy', // 'happy' | 'excited' | 'shock'
+          blinkTimer: 2.5,
+          isBlinking: false,
+          selectedSide: 0
+        },
+
+        // Efek Partikel: Riak Air Bergelombang, Percikan Jatuh, Gelembung, Bintang, Hujan
+        ripples: [],
+        splashes: [],
+        bubbles: [],
+        sparkles: [],
+        raindrops: [],
+        decorLotuses: [
+          { x: 0.1, y: 0.68, size: 0.85, phase: 0.4, hasFlower: true },
+          { x: 0.91, y: 0.64, size: 0.78, phase: 2.1, hasFlower: true },
+          { x: 0.11, y: 0.24, size: 0.65, phase: 3.7, hasFlower: false },
+          { x: 0.89, y: 0.27, size: 0.7, phase: 5.0, hasFlower: true }
+        ]
+      };
+
+      /* ============================================================
+         4. PENGATURAN HUJAN, RIAK AIR & PARTIKEL
+         ============================================================ */
+      function initRaindrops() {
+        game.raindrops = [];
+        const count = 48;
+        for (let i = 0; i < count; i++) {
+          game.raindrops.push({
+            x: Math.random(),
+            y: Math.random(),
+            len: 10 + Math.random() * 14,
+            speed: 0.58 + Math.random() * 0.42,
+            targetY: 0.12 + Math.random() * 0.84,
+            alpha: 0.25 + Math.random() * 0.35
+          });
+        }
+      }
+
+      // Tambah riak air bergelombang (ripple)
+      function spawnRipple(normX, normY, maxRadiusPx, color, lineWidth) {
+        game.ripples.push({
+          x: normX,
+          y: normY,
+          radius: 4,
+          maxRadius: maxRadiusPx || 55,
+          alpha: 0.88,
+          speed: (maxRadiusPx || 55) * 1.45,
+          color: color || 'rgba(224, 249, 255, 1)',
+          lineWidth: lineWidth || 2.8
+        });
+      }
+
+      // Efek jatuh ke air: percikan jatuh + riak gelombang bertingkat + gelembung
+      function triggerWaterSplash(normX, normY) {
+        // 4 gelombang air konsentris
+        spawnRipple(normX, normY, 95, 'rgba(255,255,255,0.95)', 4.2);
+        setTimeout(() => spawnRipple(normX, normY, 125, 'rgba(186,230,253,0.9)', 3.2), 110);
+        setTimeout(() => spawnRipple(normX, normY, 150, 'rgba(125,211,252,0.85)', 2.4), 230);
+        setTimeout(() => spawnRipple(normX, normY, 75, 'rgba(255,255,255,0.85)', 2.2), 360);
+
+        // 28 percikan air yang menyembur ke atas lalu jatuh kembali ke permukaan air
+        const baseY = normY * game.height;
+        const baseX = normX * game.width;
+        for (let i = 0; i < 28; i++) {
+          const angle = -Math.PI * (0.12 + Math.random() * 0.76);
+          const speed = 130 + Math.random() * 210;
+          game.splashes.push({
+            x: baseX + (Math.random() - 0.5) * 26,
+            y: baseY + (Math.random() - 0.5) * 10,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            gravity: 560,
+            groundY: baseY + 8 + Math.random() * 22,
+            radius: 3 + Math.random() * 4.8,
+            alpha: 0.95,
+            bounced: false
+          });
+        }
+
+        // Gelembung udara naik saat katak tenggelam
+        for (let i = 0; i < 14; i++) {
+          game.bubbles.push({
+            x: normX + (Math.random() - 0.5) * 0.09,
+            y: normY + 0.02 + Math.random() * 0.05,
+            vy: 0.07 + Math.random() * 0.09,
+            wobble: Math.random() * Math.PI * 2,
+            radius: 3 + Math.random() * 6,
+            life: 0.9 + Math.random() * 0.75,
+            maxLife: 1.5
+          });
+        }
+      }
+
+      // Percikan bintang ceria saat jawaban benar
+      function triggerHappySparkles(normX, normY) {
+        const colors = ['#fde047', '#4ade80', '#38bdf8', '#fb7185', '#ffffff'];
+        for (let i = 0; i < 22; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 70 + Math.random() * 145;
+          game.sparkles.push({
+            x: normX * game.width,
+            y: normY * game.height - 16,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 65,
+            gravity: 220,
+            size: 4 + Math.random() * 5,
+            color: colors[i % colors.length],
+            rotation: Math.random() * Math.PI,
+            life: 0.75 + Math.random() * 0.45,
+            maxLife: 1.15
+          });
+        }
+      }
+
+      /* ============================================================
+         5. LOGIKA TRANSISI HALAMAN & MULAI PERMAINAN SOLO
+         ============================================================ */
+      function transitionToScreen(targetScreen, callbackMid) {
+        dom.transitionRipple.classList.add('covering');
+        setTimeout(() => {
+          if (targetScreen === 'game') {
+            dom.screenHome.classList.remove('active');
+            dom.screenGame.classList.add('active');
+            game.activeScreen = 'game';
+          } else {
+            dom.screenGame.classList.remove('active');
+            dom.screenHome.classList.add('active');
+            game.activeScreen = 'home';
+          }
+          if (typeof callbackMid === 'function') callbackMid();
+          resizeCanvas();
+        }, 420);
+
+        setTimeout(() => {
+          dom.transitionRipple.classList.remove('covering');
+        }, 580);
+      }
+
+      function startNewSoloGame() {
+        AudioEngine.init();
+        AudioEngine.playClick();
+
+        game.score = 0;
+        game.hearts = MAX_HEARTS;
+        game.questionIndex = 0;
+        game.correctCount = 0;
+        game.streak = 0;
+        game.lastCorrectSide = -1;
+        game.sameSideCount = 0;
+        game.phase = 'IDLE';
+        game.phaseTimer = 0;
+
+        game.ripples = [];
+        game.splashes = [];
+        game.bubbles = [];
+        game.sparkles = [];
+
+        // Siapkan soal pertama & pratinjau soal berikutnya
+        game.currentQuestion = generateNextQuestion();
+        game.nextQuestion = generateNextQuestion();
+
+        resetPadPositions();
+        resetFrogToBase();
+        dom.modalResult.classList.add('hidden');
+        dom.modalResult.classList.remove('flex');
+
+        updateHUD();
+        renderQuestionUI();
+        setChoiceButtonsEnabled(true);
+      }
+
+      function generateNextQuestion() {
+        const prevEq = game.currentQuestion ? game.currentQuestion.equation : '';
+        const q = createMathQuestion(
+          game.topicMode,
+          prevEq,
+          game.lastCorrectSide,
+          game.sameSideCount
+        );
+        if (q.correctSide === game.lastCorrectSide) {
+          game.sameSideCount++;
+        } else {
+          game.lastCorrectSide = q.correctSide;
+          game.sameSideCount = 1;
+        }
+        return q;
+      }
+
+      function resetPadPositions() {
+        game.basePad = { x: 0.5, y: 0.79, scale: 1, alpha: 1, tilt: 0 };
+        game.choicePads = [
+          {
+            x: 0.28, y: 0.45, scale: 1, alpha: 1,
+            sunk: false, sinkProgress: 0,
+            value: game.currentQuestion.choices[0], hover: false
+          },
+          {
+            x: 0.72, y: 0.45, scale: 1, alpha: 1,
+            sunk: false, sinkProgress: 0,
+            value: game.currentQuestion.choices[1], hover: false
+          }
+        ];
+        game.previewPads = [
+          { x: 0.32, y: 0.15, scale: 0.68, alpha: 0.72 },
+          { x: 0.68, y: 0.15, scale: 0.68, alpha: 0.72 }
+        ];
+      }
+
+      function resetFrogToBase() {
+        game.frog.x = game.basePad.x;
+        game.frog.y = game.basePad.y;
+        game.frog.startX = game.basePad.x;
+        game.frog.startY = game.basePad.y;
+        game.frog.targetX = game.basePad.x;
+        game.frog.targetY = game.basePad.y;
+        game.frog.jumpArcY = 0;
+        game.frog.scaleX = 1;
+        game.frog.scaleY = 1;
+        game.frog.rotation = 0;
+        game.frog.alpha = 1;
+        game.frog.expression = 'happy';
+      }
+
+      /* ============================================================
+         6. PEMBARUAN UI HUD, SOAL & TOMBOL KONTROL ADAPTIF
+         ============================================================ */
+      function updateHUD() {
+        dom.hudScore.textContent = game.score;
+        const currentNum = Math.min(game.questionIndex + 1, TOTAL_QUESTIONS);
+        dom.hudProgressInline.textContent = `${currentNum}/${TOTAL_QUESTIONS}`;
+        const pct = Math.min(100, ((game.correctCount) / TOTAL_QUESTIONS) * 100);
+        dom.hudProgressBar.style.width = `${Math.max(8, pct)}%`;
+
+        let heartStr = '';
+        for (let i = 0; i < MAX_HEARTS; i++) {
+          heartStr += i < game.hearts ? '❤️' : '🤍';
+        }
+        dom.hudHearts.textContent = heartStr;
+      }
+
+      function renderQuestionUI() {
+        const q = game.currentQuestion;
+        if (!q) return;
+
+        dom.questionEquation.textContent = q.equation;
+        dom.choiceVal0.textContent = q.choices[0];
+        dom.choiceVal1.textContent = q.choices[1];
+
+        // Buat alat bantu hitung visual yang mudah dipahami siswa TK B
+        let visualHTML = '';
+        if (q.op === '+') {
+          const leftIcons = Array(q.a).fill(`<span class="text-base sm:text-lg leading-none">${q.icon}</span>`).join('');
+          const rightIcons = Array(q.b).fill(`<span class="text-base sm:text-lg leading-none">${q.icon}</span>`).join('');
+          visualHTML = `
+            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-white/90 shadow-sm">${leftIcons}</span>
+            <span class="font-display font-bold text-emerald-600 text-base">+</span>
+            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-white/90 shadow-sm">${rightIcons}</span>
+          `;
+        } else {
+          // Untuk pengurangan: tampilkan semua buah/bintang, lalu coret sejumlah yang dikurangi
+          const kept = q.a - q.b;
+          let items = '';
+          for (let i = 0; i < q.a; i++) {
+            if (i < kept) {
+              items += `<span class="text-base sm:text-lg leading-none">${q.icon}</span>`;
+            } else {
+              items += `<span class="relative inline-flex items-center justify-center text-base sm:text-lg leading-none opacity-40">
+                ${q.icon}
+                <span class="absolute inset-x-0 h-[2.5px] bg-rose-500 rotate-[-28deg] rounded-full"></span>
+              </span>`;
+            }
+          }
+          visualHTML = `<span class="inline-flex flex-wrap items-center justify-center gap-1 px-2 py-0.5 rounded-lg bg-white/90 shadow-sm">${items}</span>`;
+        }
+        dom.questionVisual.innerHTML = visualHTML;
+      }
+
+      function setChoiceButtonsEnabled(enabled) {
+        dom.btnChoice0.disabled = !enabled || (game.choicePads[0] && game.choicePads[0].sunk);
+        dom.btnChoice1.disabled = !enabled || (game.choicePads[1] && game.choicePads[1].sunk);
+      }
+
+      /* ============================================================
+         7. INTERAKSI PILIHAN JAWABAN (BENAR -> LOMPAT-LOMPAT & SCROLL,
+            SALAH -> TENGGELAM + PERCIKAN AIR BERGELOMBANG)
+         ============================================================ */
+      function selectChoice(sideIndex) {
+        if (game.activeScreen !== 'game' || game.phase !== 'IDLE') return;
+        const pad = game.choicePads[sideIndex];
+        if (!pad || pad.sunk) return;
+
+        AudioEngine.init();
+        AudioEngine.playJump();
+        setChoiceButtonsEnabled(false);
+
+        const isCorrect = sideIndex === game.currentQuestion.correctSide;
+
+        game.frog.selectedSide = sideIndex;
+        game.frog.startX = game.basePad.x;
+        game.frog.startY = game.basePad.y;
+        game.frog.targetX = pad.x;
+        game.frog.targetY = pad.y;
+        game.frog.lookDir = sideIndex === 0 ? -1 : 1;
+        game.frog.expression = 'excited';
+
+        // Riak air kecil di daun awal saat tolakan lompat
+        spawnRipple(game.basePad.x, game.basePad.y, 50, 'rgba(255,255,255,0.75)', 2.4);
+
+        game.phaseTimer = 0;
+        game.phase = isCorrect ? 'JUMP_CORRECT' : 'JUMP_WRONG';
+      }
+
+      function finishGame(isVictory) {
+        game.phase = 'ENDED';
+        setChoiceButtonsEnabled(false);
+
+        if (isVictory) {
+          AudioEngine.playVictory();
+          dom.resultEmoji.textContent = '🏆';
+          dom.resultTitle.textContent = 'Hebat Sekali!';
+          dom.resultTitle.className = 'font-display text-3xl font-bold text-emerald-600';
+          dom.resultSubtitle.textContent = 'Koko berhasil melompati semua daun teratai!';
+          const stars = game.hearts === 3 ? '⭐⭐⭐' : (game.hearts === 2 ? '⭐⭐' : '⭐');
+          dom.resultStars.textContent = stars;
+        } else {
+          dom.resultEmoji.textContent = '🐸💧';
+          dom.resultTitle.textContent = 'Ayo Coba Lagi!';
+          dom.resultTitle.className = 'font-display text-3xl font-bold text-sky-700';
+          dom.resultSubtitle.textContent = 'Koko tercebur air, tapi kamu sudah berusaha dengan baik!';
+          dom.resultStars.textContent = game.correctCount >= 5 ? '⭐⭐' : '⭐';
+        }
+
+        dom.resultScore.textContent = game.score;
+        dom.resultCorrect.textContent = `${game.correctCount}/${TOTAL_QUESTIONS}`;
+
+        dom.modalResult.classList.remove('hidden');
+        dom.modalResult.classList.add('flex');
+      }
+
+      /* ============================================================
+         8. UPDATE ANIMASI & FISIKA (60 FPS)
+         ============================================================ */
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function updateGame(dt) {
+        game.time += dt;
+
+        // Kedipan mata katak alami
+        game.frog.blinkTimer -= dt;
+        if (game.frog.blinkTimer <= 0) {
+          game.frog.isBlinking = !game.frog.isBlinking;
+          game.frog.blinkTimer = game.frog.isBlinking ? 0.14 : (2.2 + Math.random() * 2.5);
+        }
+
+        // Update Efek Hujan + riak air kecil saat rintik jatuh ke permukaan kolam
+        if (game.rainEnabled) {
+          for (let i = 0; i < game.raindrops.length; i++) {
+            const r = game.raindrops[i];
+            r.y += r.speed * dt;
+            r.x -= r.speed * 0.12 * dt; // Miring lembut ditiup angin
+            if (r.y >= r.targetY) {
+              // Buat riak rintik hujan kecil di permukaan air
+              if (Math.random() < 0.42 && game.ripples.length < 40) {
+                spawnRipple(r.x, r.targetY, 16 + Math.random() * 14, 'rgba(224, 249, 255, 0.55)', 1.4);
+              }
+              r.x = Math.random() * 1.15;
+              r.y = -0.05 - Math.random() * 0.12;
+              r.targetY = 0.12 + Math.random() * 0.84;
+            }
+          }
+        }
+
+        // Update Riak Gelombang Air
+        for (let i = game.ripples.length - 1; i >= 0; i--) {
+          const rp = game.ripples[i];
+          rp.radius += rp.speed * dt;
+          rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius) * 0.85;
+          if (rp.radius >= rp.maxRadius) {
+            game.ripples.splice(i, 1);
+          }
+        }
+
+        // Update Percikan Air Jatuh (Splash Droplets)
+        for (let i = game.splashes.length - 1; i >= 0; i--) {
+          const s = game.splashes[i];
+          s.vy += s.gravity * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.y >= s.groundY) {
+            // Saat tetesan jatuh kembali ke air, buat mini-riak
+            if (!s.bounced && Math.random() < 0.45) {
+              spawnRipple(s.x / game.width, s.groundY / game.height, 22, 'rgba(255,255,255,0.7)', 1.6);
+            }
+            game.splashes.splice(i, 1);
+          }
+        }
+
+        // Update Gelembung Tenggelam
+        for (let i = game.bubbles.length - 1; i >= 0; i--) {
+          const b = game.bubbles[i];
+          b.life -= dt;
+          b.y -= b.vy * dt;
+          b.x += Math.sin(game.time * 8 + b.wobble) * 0.00045;
+          if (b.life <= 0) {
+            game.bubbles.splice(i, 1);
+          }
+        }
+
+        // Update Bintang Selebrasi
+        for (let i = game.sparkles.length - 1; i >= 0; i--) {
+          const sp = game.sparkles[i];
+          sp.life -= dt;
+          sp.vy += sp.gravity * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.rotation += 5 * dt;
+          if (sp.life <= 0) {
+            game.sparkles.splice(i, 1);
+          }
+        }
+
+        // State Machine Permainan Utama
+        if (game.activeScreen !== 'game') return;
+
+        game.phaseTimer += dt;
+
+        // 1. LOMPAT KE DAUN BENAR
+        if (game.phase === 'JUMP_CORRECT') {
+          const dur = 0.5;
+          const t = Math.min(1, game.phaseTimer / dur);
+          const ease = easeInOutCubic(t);
+
+          game.frog.x = game.frog.startX + (game.frog.targetX - game.frog.startX) * ease;
+          game.frog.y = game.frog.startY + (game.frog.targetY - game.frog.startY) * ease;
+          game.frog.jumpArcY = Math.sin(t * Math.PI) * 0.16;
+
+          // Efek memanjang saat melayang
+          game.frog.scaleX = 1 - Math.sin(t * Math.PI) * 0.14;
+          game.frog.scaleY = 1 + Math.sin(t * Math.PI) * 0.18;
+
+          if (t >= 1) {
+            game.frog.jumpArcY = 0;
+            game.frog.scaleX = 1.15;
+            game.frog.scaleY = 0.85;
+            game.phase = 'CELEBRATE';
+            game.phaseTimer = 0;
+
+            // Tambah skor & selebrasi lompat-lompat
+            game.correctCount++;
+            game.streak++;
+            const bonus = 10;
+            game.score += bonus;
+            updateHUD();
+
+            AudioEngine.playCorrect();
+            spawnRipple(game.frog.x, game.frog.y, 75, 'rgba(134, 239, 172, 0.95)', 3.5);
+            triggerHappySparkles(game.frog.x, game.frog.y);
+
+            const praises = ['Hebat! +10 🌟', 'Pintar! +10 🎉', 'Keren! +10 🐸', 'Benar! +10 ✨'];
+            showStageFeedback(praises[game.correctCount % praises.length], true);
+          }
+        }
+
+        // 2. KATAK LOMPAT-LOMPAT SENANG DI ATAS DAUN BENAR
+        else if (game.phase === 'CELEBRATE') {
+          const dur = 0.85;
+          const t = Math.min(1, game.phaseTimer / dur);
+
+          // 3 lompatan kecil ceria berulang (lompat-lompat!)
+          const hops = Math.abs(Math.sin(t * Math.PI * 3));
+          game.frog.jumpArcY = hops * 0.068;
+          game.frog.scaleX = 1 + (0.14 - hops * 0.22);
+          game.frog.scaleY = 1 - (0.14 - hops * 0.22);
+          game.frog.expression = 'excited';
+
+          if (t >= 1) {
+            game.frog.jumpArcY = 0;
+            game.frog.scaleX = 1;
+            game.frog.scaleY = 1;
+
+            // Cek apakah seluruh 10 soal sudah selesai
+            if (game.correctCount >= TOTAL_QUESTIONS) {
+              finishGame(true);
+              return;
+            }
+
+            // Siapkan animasi platform/daun lama turun otomatis
+            const idx = game.frog.selectedSide;
+            const otherIdx = 1 - idx;
+            game.scrollData = {
+              chosenIndex: idx,
+              oldBaseY: game.basePad.y,
+              chosenStartX: game.choicePads[idx].x,
+              chosenStartY: game.choicePads[idx].y,
+              otherStartX: game.choicePads[otherIdx].x,
+              otherStartY: game.choicePads[otherIdx].y
+            };
+
+            // Siapkan soal baru secara otomatis
+            game.questionIndex++;
+            game.currentQuestion = game.nextQuestion;
+            game.nextQuestion = generateNextQuestion();
+            updateHUD();
+            renderQuestionUI();
+
+            game.phase = 'SCROLL';
+            game.phaseTimer = 0;
+          }
+        }
+
+        // 3. DAUN LAMA TURUN OTOMATIS & DAUN SOAL BARU MUNCUL DARI ATAS
+        else if (game.phase === 'SCROLL') {
+          const dur = 0.68;
+          const t = Math.min(1, game.phaseTimer / dur);
+          const ease = easeInOutCubic(t);
+
+          const sd = game.scrollData;
+          const chosenPad = game.choicePads[sd.chosenIndex];
+          const otherPad = game.choicePads[1 - sd.chosenIndex];
+
+          // Daun awal (lama) turun otomatis keluar ke bawah
+          game.basePad.y = sd.oldBaseY + ease * 0.42;
+          game.basePad.alpha = Math.max(0, 1 - ease * 1.25);
+
+          // Daun yang tidak dipilih ikut turun & memudar
+          otherPad.y = sd.otherStartY + ease * 0.48;
+          otherPad.alpha = Math.max(0, 1 - ease * 1.3);
+
+          // Daun yang dipijak katak turun ke posisi dasar tengah (0.5, 0.79)
+          chosenPad.x = sd.chosenStartX + (0.5 - sd.chosenStartX) * ease;
+          chosenPad.y = sd.chosenStartY + (0.79 - sd.chosenStartY) * ease;
+
+          // Katak ikut bergerak turun bersama daun yang dipijaknya
+          game.frog.x = chosenPad.x;
+          game.frog.y = chosenPad.y;
+          game.frog.lookDir = 0;
+
+          // Pratinjau daun baru turun dari atas (y: 0.15 -> 0.45) dan membesar
+          game.previewPads[0].x = 0.32 + (0.28 - 0.32) * ease;
+          game.previewPads[0].y = 0.15 + (0.45 - 0.15) * ease;
+          game.previewPads[0].scale = 0.68 + (1 - 0.68) * ease;
+          game.previewPads[0].alpha = 0.72 + (1 - 0.72) * ease;
+
+          game.previewPads[1].x = 0.68 + (0.72 - 0.68) * ease;
+          game.previewPads[1].y = 0.15 + (0.45 - 0.15) * ease;
+          game.previewPads[1].scale = 0.68 + (1 - 0.68) * ease;
+          game.previewPads[1].alpha = 0.72 + (1 - 0.72) * ease;
+
+          if (t >= 1) {
+            resetPadPositions();
+            resetFrogToBase();
+            game.phase = 'IDLE';
+            game.phaseTimer = 0;
+            setChoiceButtonsEnabled(true);
+          }
+        }
+
+        // 4. LOMPAT KE DAUN SALAH
+        else if (game.phase === 'JUMP_WRONG') {
+          const dur = 0.48;
+          const t = Math.min(1, game.phaseTimer / dur);
+          const ease = easeInOutCubic(t);
+
+          game.frog.x = game.frog.startX + (game.frog.targetX - game.frog.startX) * ease;
+          game.frog.y = game.frog.startY + (game.frog.targetY - game.frog.startY) * ease;
+          game.frog.jumpArcY = Math.sin(t * Math.PI) * 0.15;
+          game.frog.scaleX = 1 - Math.sin(t * Math.PI) * 0.12;
+          game.frog.scaleY = 1 + Math.sin(t * Math.PI) * 0.16;
+
+          if (t >= 1) {
+            game.frog.jumpArcY = 0;
+            game.frog.expression = 'shock';
+            game.phase = 'SINK';
+            game.phaseTimer = 0;
+
+            const badPad = game.choicePads[game.frog.selectedSide];
+            badPad.sunk = true;
+            badPad.sinkProgress = 0;
+
+            AudioEngine.playSplash();
+            triggerWaterSplash(badPad.x, badPad.y);
+            showStageFeedback('Byur! Katak tenggelam 💦', false);
+          }
+        }
+
+        // 5. KATAK TENGGELAM + DAUN SALAH MIRING & HILANG DI AIR
+        else if (game.phase === 'SINK') {
+          const dur = 1.1;
+          const t = Math.min(1, game.phaseTimer / dur);
+          const badPad = game.choicePads[game.frog.selectedSide];
+
+          badPad.sinkProgress = Math.min(1, t * 1.6);
+          badPad.alpha = Math.max(0, 1 - t * 1.45);
+          badPad.scale = Math.max(0.4, 1 - t * 0.45);
+
+          // Katak jatuh turun ke dalam air sambil berputar kecil dan memudar
+          game.frog.y = badPad.y + easeOutCubic(t) * 0.065;
+          game.frog.rotation = Math.sin(t * Math.PI * 3) * 0.25;
+          game.frog.scaleX = Math.max(0.45, 1 - t * 0.45);
+          game.frog.scaleY = Math.max(0.45, 1 - t * 0.45);
+          game.frog.alpha = Math.max(0, 1 - t * 1.25);
+
+          if (t >= 1) {
+            game.hearts = Math.max(0, game.hearts - 1);
+            game.streak = 0;
+            updateHUD();
+
+            if (game.hearts <= 0) {
+              finishGame(false);
+              return;
+            }
+
+            // Katak muncul kembali ke daun awal untuk mencoba lagi
+            game.phase = 'RESPAWN';
+            game.phaseTimer = 0;
+            game.frog.x = game.basePad.x;
+            game.frog.y = game.basePad.y;
+            game.frog.rotation = 0;
+            game.frog.expression = 'happy';
+            spawnRipple(game.basePad.x, game.basePad.y, 60, 'rgba(255,255,255,0.85)', 2.8);
+          }
+        }
+
+        // 6. KATAK MUNCUL KEMBALI DI DAUN AMAN
+        else if (game.phase === 'RESPAWN') {
+          const dur = 0.45;
+          const t = Math.min(1, game.phaseTimer / dur);
+          const ease = easeOutCubic(t);
+
+          game.frog.alpha = ease;
+          game.frog.scaleX = 0.5 + 0.5 * ease;
+          game.frog.scaleY = 0.5 + 0.5 * ease;
+          game.frog.jumpArcY = Math.sin(t * Math.PI) * 0.05;
+          game.frog.lookDir = 0;
+
+          if (t >= 1) {
+            resetFrogToBase();
+            game.phase = 'IDLE';
+            game.phaseTimer = 0;
+            setChoiceButtonsEnabled(true);
+            showStageFeedback('Ayo pilih daun lainnya! 🍃', true);
+          }
+        }
+      }
+
+      /* ============================================================
+         9. RENDERING CANVAS KOLAM, DAUN TERATAI, KATAK & EFEK AIR
+         ============================================================ */
+      function drawPondBackground(w, h) {
+        // Gradasi air kolam jernih
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#1fa6c9');
+        grad.addColorStop(0.45, '#1382a3');
+        grad.addColorStop(1, '#0b5a78');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Kilau gelombang cahaya lembut di permukaan air
+        ctx.save();
+        ctx.strokeStyle = 'rgba(186, 242, 255, 0.14)';
+        ctx.lineWidth = 2.5;
+        const waveRows = 7;
+        for (let r = 0; r < waveRows; r++) {
+          const baseY = (r + 0.6) * (h / waveRows);
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 28) {
+            const y = baseY + Math.sin(x * 0.015 + game.time * 1.4 + r * 1.3) * 5;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Tepi kolam dengan tanaman dekoratif di sudut bawah & atas
+        const unit = Math.min(w, h);
+        for (let i = 0; i < game.decorLotuses.length; i++) {
+          const d = game.decorLotuses[i];
+          const lx = d.x * w;
+          const ly = d.y * h + Math.sin(game.time * 1.7 + d.phase) * 3.5;
+          const rad = unit * 0.06 * d.size;
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.globalAlpha = 0.52;
+
+          // Daun dekorasi kecil
+          ctx.fillStyle = '#1f9d4c';
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0.25, Math.PI * 2 - 0.25);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bunga teratai pink kecil
+          if (d.hasFlower) {
+            ctx.fillStyle = '#f472b6';
+            for (let p = 0; p < 5; p++) {
+              const a = (p / 5) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.ellipse(Math.cos(a) * rad * 0.28, Math.sin(a) * rad * 0.28, rad * 0.28, rad * 0.15, a, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, rad * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Gambar satu daun teratai (platform)
+      function drawLilyPad(normX, normY, scale, alpha, labelText, options) {
+        if (alpha <= 0.01) return;
+        const opts = options || {};
+        const w = game.width;
+        const h = game.height;
+        const unit = Math.min(w, h);
+
+        const bob = Math.sin(game.time * 2.4 + normX * 7) * 3.5;
+        const px = normX * w;
+        const py = normY * h + bob;
+        const rx = Math.max(46, Math.min(82, unit * 0.155)) * scale;
+        const ry = rx * 0.64;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.globalAlpha = alpha;
+
+        if (opts.tilt) {
+          ctx.rotate(opts.tilt);
+        }
+
+        // Cahaya sorotan saat di-hover
+        if (opts.hover && !opts.sunk) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(0, 2, rx + 8, ry + 7, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Bayangan daun di air
+        ctx.fillStyle = 'rgba(5, 42, 60, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(3, 9, rx * 0.98, ry * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bentuk daun teratai dengan potongan V khas
+        const padGrad = ctx.createRadialGradient(-rx * 0.2, -ry * 0.25, rx * 0.1, 0, 0, rx);
+        padGrad.addColorStop(0, opts.isBase ? '#4ade80' : '#34d366');
+        padGrad.addColorStop(0.75, '#22a84e');
+        padGrad.addColorStop(1, '#157a37');
+
+        ctx.fillStyle = padGrad;
+        ctx.strokeStyle = '#115e2a';
+        ctx.lineWidth = Math.max(2.2, rx * 0.045);
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0.18, Math.PI * 2 - 0.18);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Guratan urat daun
+        ctx.strokeStyle = 'rgba(187, 247, 208, 0.45)';
+        ctx.lineWidth = 1.8;
+        const veins = [-2.4, -1.5, -0.7, 0.85, 1.7, 2.5];
+        for (let i = 0; i < veins.length; i++) {
+          const ang = veins[i];
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang) * rx * 0.78, Math.sin(ang) * ry * 0.78);
+          ctx.stroke();
+        }
+
+        // Papan / Lencana Pilihan Jawaban di atas daun (jelas untuk anak TK B)
+        if (labelText !== null && labelText !== undefined) {
+          const badgeR = Math.max(22, Math.min(34, rx * 0.47));
+          const badgeY = -ry * 0.12;
+
+          // Bayangan lencana
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.arc(0, badgeY + 4, badgeR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lingkaran lencana warna cerah (Kuning Kiri / Biru Muda Kanan)
+          const isLeft = opts.side === 0;
+          const bGrad = ctx.createLinearGradient(0, badgeY - badgeR, 0, badgeY + badgeR);
+          if (isLeft) {
+            bGrad.addColorStop(0, '#fff7cc');
+            bGrad.addColorStop(1, '#fbbf24');
+          } else {
+            bGrad.addColorStop(0, '#e0faff');
+            bGrad.addColorStop(1, '#38bdf8');
+          }
+
+          ctx.fillStyle = bGrad;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, badgeY, badgeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Teks angka jawaban
+          ctx.fillStyle = isLeft ? '#5c3100' : '#063d52';
+          ctx.font = `700 ${Math.round(badgeR * 1.15)}px Fredoka, Nunito, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(labelText), 0, badgeY + 2);
+        }
+
+        ctx.restore();
+      }
+
+      // Gambar karakter Koko si Katak dengan ekspresi & animasi lengkap
+      function drawFrog() {
+        const f = game.frog;
+        if (f.alpha <= 0.01) return;
+
+        const w = game.width;
+        const h = game.height;
+        const unit = Math.min(w, h);
+        const r = Math.max(25, Math.min(44, unit * 0.075));
+
+        const bob = game.phase === 'IDLE' ? Math.sin(game.time * 3.4) * 2.5 : 0;
+        const fx = f.x * w;
+        const groundY = f.y * h - r * 0.18;
+        const fy = groundY - f.jumpArcY * h + bob;
+
+        ctx.save();
+        ctx.globalAlpha = f.alpha;
+
+        // Bayangan katak di permukaan daun saat melompat
+        if (f.jumpArcY > 0.005) {
+          const shadowScale = Math.max(0.35, 1 - f.jumpArcY * 3.5);
+          ctx.fillStyle = 'rgba(8, 45, 25, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(fx, groundY + r * 0.32, r * 0.9 * shadowScale, r * 0.36 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.translate(fx, fy);
+        ctx.rotate(f.rotation);
+        ctx.scale(f.scaleX, f.scaleY);
+
+        // Kaki belakang (meregang saat sedang melompat di udara)
+        const legStretch = f.jumpArcY > 0.02 ? r * 0.45 : 0;
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = Math.max(2.2, r * 0.08);
+
+        // Kaki kiri belakang
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.82, r * 0.38 + legStretch, r * 0.42, r * 0.28, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kaki kanan belakang
+        ctx.beginPath();
+        ctx.ellipse(r * 0.82, r * 0.38 + legStretch, r * 0.42, r * 0.28, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Badan katak
+        const bodyGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r * 1.1);
+        bodyGrad.addColorStop(0, '#86efac');
+        bodyGrad.addColorStop(0.55, '#4ade80');
+        bodyGrad.addColorStop(1, '#22c55e');
+
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.06, r * 0.92, r * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Perut kuning lembut
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.24, r * 0.56, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kelopak mata bulat besar
+        const eyeOffsetX = r * 0.48;
+        const eyeY = -r * 0.62;
+        const eyeR = r * 0.36;
+
+        [-1, 1].forEach(dir => {
+          const ex = dir * eyeOffsetX;
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (f.isBlinking && f.expression !== 'shock') {
+            ctx.strokeStyle = '#14532d';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(ex - eyeR * 0.5, eyeY);
+            ctx.lineTo(ex + eyeR * 0.5, eyeY);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, eyeR * 0.68, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pupil mengikuti arah pilihan daun
+            const pupilShift = f.lookDir * eyeR * 0.2;
+            const pupilR = f.expression === 'shock' ? eyeR * 0.22 : eyeR * 0.36;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(ex + pupilShift, eyeY, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kilau mata
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ex + pupilShift + pupilR * 0.35, eyeY - pupilR * 0.35, pupilR * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // Pipi merah muda
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.68)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.56, -r * 0.08, r * 0.17, r * 0.11, 0, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.56, -r * 0.08, r * 0.17, r * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ekspresi Mulut
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = Math.max(2.2, r * 0.085);
+        ctx.lineCap = 'round';
+        if (f.expression === 'shock') {
+          // Mulut kaget "O" saat terjatuh ke air
+          ctx.fillStyle = '#be123c';
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.02, r * 0.18, r * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (f.expression === 'excited') {
+          // Mulut terbuka ceria saat lompat-lompat
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.12, r * 0.32, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Senyum ramah
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.18, r * 0.34, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Mahkota bintang emas mini
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.22, -r * 0.8);
+        ctx.lineTo(-r * 0.14, -r * 1.06);
+        ctx.lineTo(0, -r * 0.9);
+        ctx.lineTo(r * 0.14, -r * 1.06);
+        ctx.lineTo(r * 0.22, -r * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Gambar riak gelombang air, percikan jatuh, gelembung, bintang & hujan
+      function drawWaterEffects() {
+        const w = game.width;
+        const h = game.height;
+
+        // 1. Riak Gelombang Air (Ripples)
+        for (let i = 0; i < game.ripples.length; i++) {
+          const rp = game.ripples[i];
+          ctx.save();
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = rp.alpha;
+          ctx.lineWidth = rp.lineWidth;
+          ctx.beginPath();
+          ctx.ellipse(rp.x * w, rp.y * h, rp.radius, rp.radius * 0.56, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Gelembung Udara Tenggelam
+        for (let i = 0; i < game.bubbles.length; i++) {
+          const b = game.bubbles[i];
+          const a = Math.min(1, b.life / 0.5) * 0.85;
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = 'rgba(224, 249, 255, 0.45)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(b.x * w, b.y * h, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Percikan Air Menyembur & Jatuh
+        for (let i = 0; i < game.splashes.length; i++) {
+          const s = game.splashes[i];
+          ctx.save();
+          ctx.fillStyle = 'rgba(224, 249, 255, 0.92)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Bintang & Confetti Selebrasi
+        for (let i = 0; i < game.sparkles.length; i++) {
+          const sp = game.sparkles[i];
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.rotate(sp.rotation);
+          ctx.globalAlpha = Math.min(1, sp.life / 0.4);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const outerA = (k * 2 * Math.PI) / 5 - Math.PI / 2;
+            const innerA = outerA + Math.PI / 5;
+            ctx.lineTo(Math.cos(outerA) * sp.size, Math.sin(outerA) * sp.size);
+            ctx.lineTo(Math.cos(innerA) * sp.size * 0.45, Math.sin(innerA) * sp.size * 0.45);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5. Efek Air Jatuh Hujan (Rain Streaks)
+        if (game.rainEnabled) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(224, 249, 255, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < game.raindrops.length; i++) {
+            const r = game.raindrops[i];
+            const rx = r.x * w;
+            const ry = r.y * h;
+            ctx.globalAlpha = r.alpha;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - r.len * 0.16, ry + r.len);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Render keseluruhan frame Canvas
+      function renderCanvas() {
+        const w = game.width;
+        const h = game.height;
+        if (w <= 0 || h <= 0) return;
+
+        drawPondBackground(w, h);
+
+        // Gambar riak air di bawah daun
+        for (let i = 0; i < game.ripples.length; i++) {
+          const rp = game.ripples[i];
+          ctx.save();
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = rp.alpha * 0.65;
+          ctx.lineWidth = rp.lineWidth;
+          ctx.beginPath();
+          ctx.ellipse(rp.x * w, rp.y * h, rp.radius, rp.radius * 0.56, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 1. Pratinjau baris daun berikutnya (di kejauhan atas)
+        if (game.correctCount < TOTAL_QUESTIONS - 1 || game.phase === 'SCROLL') {
+          const nextQ = game.phase === 'SCROLL' ? game.currentQuestion : game.nextQuestion;
+          for (let i = 0; i < 2; i++) {
+            const p = game.previewPads[i];
+            const showVal = game.phase === 'SCROLL' && nextQ ? nextQ.choices[i] : null;
+            drawLilyPad(p.x, p.y, p.scale, p.alpha, showVal, { side: i });
+          }
+        } else {
+          // Garis Finish Pulau Cerah saat tinggal soal terakhir!
+          drawFinishBanner(w, h);
+        }
+
+        // 2. Baris 2 daun pilihan aktif
+        for (let i = 0; i < 2; i++) {
+          const cp = game.choicePads[i];
+          const tilt = cp.sunk ? (i === 0 ? -0.4 : 0.4) * cp.sinkProgress : 0;
+          const valToDraw = (game.phase === 'SCROLL' && i === game.scrollData.chosenIndex) ? null : cp.value;
+          drawLilyPad(cp.x, cp.y, cp.scale, cp.alpha, valToDraw, {
+            side: i,
+            hover: cp.hover && game.phase === 'IDLE',
+            sunk: cp.sunk,
+            tilt: tilt
+          });
+        }
+
+        // 3. Daun pijakan dasar katak
+        drawLilyPad(game.basePad.x, game.basePad.y, game.basePad.scale, game.basePad.alpha, null, {
+          isBase: true
+        });
+
+        // 4. Karakter Katak
+        drawFrog();
+
+        // 5. Efek percikan jatuh, gelembung, bintang & hujan di lapisan atas
+        drawWaterEffects();
+      }
+
+      function drawFinishBanner(w, h) {
+        ctx.save();
+        const cx = w * 0.5;
+        const cy = h * 0.13;
+        const rx = Math.min(130, w * 0.28);
+        const ry = 26;
+
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#854d0e';
+        ctx.font = '700 15px Fredoka, Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🏆 FINISH KOLAM! 🏆', cx, cy + 1);
+        ctx.restore();
+      }
+
+      /* ============================================================
+         10. RESPONSIVE CANVAS & HIT-TESTING SENTUH/KLIK DAUN
+         ============================================================ */
+      function resizeCanvas() {
+        const rect = dom.stageContainer.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        game.width = rect.width;
+        game.height = rect.height;
+
+        dom.canvas.width = Math.round(rect.width * dpr);
+        dom.canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        renderCanvas();
+      }
+
+      function getCanvasPoint(evt) {
+        const rect = dom.canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function hitTestChoicePad(px, py) {
+        const unit = Math.min(game.width, game.height);
+        const rx = Math.max(54, Math.min(92, unit * 0.175));
+        const ry = rx * 0.78;
+
+        for (let i = 0; i < 2; i++) {
+          const pad = game.choicePads[i];
+          if (pad.sunk) continue;
+          const cx = pad.x * game.width;
+          const cy = pad.y * game.height;
+          const dx = (px - cx) / rx;
+          const dy = (py - cy) / ry;
+          if (dx * dx + dy * dy <= 1.25) {
+            return i;
+          }
+        }
+        return -1;
+      }
+
+      /* ============================================================
+         11. EVENT LISTENERS (KLIK, SENTUH, KEYBOARD, FULLSCREEN, AUDIO)
+         ============================================================ */
+      function bindEvents() {
+        // Pemilihan topik soal pada halaman utama
+        dom.topicPills.forEach(pill => {
+          pill.addEventListener('click', () => {
+            AudioEngine.playClick();
+            game.topicMode = pill.dataset.topic;
+            dom.topicPills.forEach(p => {
+              p.className = 'topic-pill btn-3d px-2 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base border-2 transition-all bg-white border-sky-200 text-sky-900 hover:bg-sky-50 shadow-[0_4px_0_#bae6fd]';
+            });
+            pill.className = 'topic-pill active-topic btn-3d px-2 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base border-2 transition-all bg-amber-300 border-amber-500 text-amber-950 shadow-[0_4px_0_#d97706]';
+          });
+        });
+
+        // Mulai Solo Mode dari Halaman Utama
+        dom.btnStartSolo.addEventListener('click', () => {
+          AudioEngine.init();
+          AudioEngine.playClick();
+          transitionToScreen('game', () => {
+            startNewSoloGame();
+          });
+        });
+
+        // Kembali ke Halaman Utama
+        dom.btnBackHome.addEventListener('click', () => {
+          AudioEngine.playClick();
+          dom.modalResult.classList.add('hidden');
+          dom.modalResult.classList.remove('flex');
+          transitionToScreen('home');
+        });
+
+        dom.btnGoHome.addEventListener('click', () => {
+          AudioEngine.playClick();
+          dom.modalResult.classList.add('hidden');
+          dom.modalResult.classList.remove('flex');
+          transitionToScreen('home');
+        });
+
+        dom.btnPlayAgain.addEventListener('click', () => {
+          AudioEngine.playClick();
+          startNewSoloGame();
+        });
+
+        // Tombol Pilihan Jawaban Besar (Adaptif Touch-Friendly)
+        dom.btnChoice0.addEventListener('click', () => selectChoice(0));
+        dom.btnChoice1.addEventListener('click', () => selectChoice(1));
+
+        // Efek tatapan katak saat tombol disentuh/hover
+        dom.btnChoice0.addEventListener('mouseenter', () => {
+          game.frog.lookDir = -1;
+          game.choicePads[0].hover = true;
+        });
+        dom.btnChoice0.addEventListener('mouseleave', () => {
+          game.frog.lookDir = 0;
+          game.choicePads[0].hover = false;
+        });
+        dom.btnChoice1.addEventListener('mouseenter', () => {
+          game.frog.lookDir = 1;
+          game.choicePads[1].hover = true;
+        });
+        dom.btnChoice1.addEventListener('mouseleave', () => {
+          game.frog.lookDir = 0;
+          game.choicePads[1].hover = false;
+        });
+
+        // Klik / Ketuk langsung pada daun di Canvas
+        dom.canvas.addEventListener('mousemove', (evt) => {
+          if (game.phase !== 'IDLE') return;
+          const pt = getCanvasPoint(evt);
+          const hit = hitTestChoicePad(pt.x, pt.y);
+          game.choicePads[0].hover = hit === 0;
+          game.choicePads[1].hover = hit === 1;
+          game.frog.lookDir = hit === 0 ? -1 : (hit === 1 ? 1 : 0);
+        });
+
+        dom.canvas.addEventListener('click', (evt) => {
+          if (game.phase !== 'IDLE') return;
+          const pt = getCanvasPoint(evt);
+          const hit = hitTestChoicePad(pt.x, pt.y);
+          if (hit !== -1) {
+            selectChoice(hit);
+          } else {
+            // Efek riak air lucu saat menyentuh permukaan air
+            spawnRipple(pt.x / game.width, pt.y / game.height, 36, 'rgba(255,255,255,0.65)', 2);
+          }
+        });
+
+        dom.canvas.addEventListener('touchstart', (evt) => {
+          if (game.phase !== 'IDLE') return;
+          const pt = getCanvasPoint(evt);
+          const hit = hitTestChoicePad(pt.x, pt.y);
+          if (hit !== -1) {
+            evt.preventDefault();
+            selectChoice(hit);
+          }
+        }, { passive: false });
+
+        // Dukungan Keyboard (Panah Kiri/Kanan, A/D, 1/2)
+        window.addEventListener('keydown', (evt) => {
+          if (game.activeScreen !== 'game' || game.phase !== 'IDLE') return;
+          if (evt.key === 'ArrowLeft' || evt.key === 'a' || evt.key === 'A' || evt.key === '1') {
+            evt.preventDefault();
+            selectChoice(0);
+          } else if (evt.key === 'ArrowRight' || evt.key === 'd' || evt.key === 'D' || evt.key === '2') {
+            evt.preventDefault();
+            selectChoice(1);
+          }
+        });
+
+        // Toggle Efek Hujan
+        dom.btnRain.addEventListener('click', () => {
+          AudioEngine.playClick();
+          game.rainEnabled = !game.rainEnabled;
+          AudioEngine.rainEnabled = game.rainEnabled;
+          AudioEngine.updateRainSound();
+          dom.btnRain.classList.toggle('active-toggle', game.rainEnabled);
+          dom.btnRain.classList.toggle('muted-toggle', !game.rainEnabled);
+          dom.btnRain.title = game.rainEnabled ? 'Efek Hujan: Aktif' : 'Efek Hujan: Mati';
+          showToast(game.rainEnabled ? 'Efek hujan dinyalakan 🌧️' : 'Efek hujan dimatikan ☀️');
+        });
+
+        // Toggle Audio BGM
+        dom.btnBgm.addEventListener('click', () => {
+          const isOn = AudioEngine.toggleBGM();
+          dom.iconBgmOn.classList.toggle('hidden', !isOn);
+          dom.iconBgmOff.classList.toggle('hidden', isOn);
+          dom.btnBgm.classList.toggle('active-toggle', isOn);
+          dom.btnBgm.classList.toggle('muted-toggle', !isOn);
+          dom.btnBgm.title = isOn ? 'Audio BGM: Aktif' : 'Audio BGM: Mati';
+          showToast(isOn ? 'Musik BGM dinyalakan 🎵' : 'Musik BGM dimatikan 🔇');
+        });
+
+        // Toggle Full Screen (Pojok Kanan Atas)
+        dom.btnFullscreen.addEventListener('click', async () => {
+          AudioEngine.playClick();
+          try {
+            const docEl = document.documentElement;
+            const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!isFs) {
+              if (docEl.requestFullscreen) {
+                await docEl.requestFullscreen();
+              } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+              } else {
+                showToast('Perangkat ini tidak mendukung mode Full Screen otomatis.');
+              }
+            } else {
+              if (document.exitFullscreen) {
+                await document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+              }
+            }
+          } catch (err) {
+            showToast('Mode Full Screen dibatasi oleh jendela pratinjau ini.');
+          }
+        });
+
+        const syncFsIcon = () => {
+          const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+          dom.iconFsEnter.classList.toggle('hidden', isFs);
+          dom.iconFsExit.classList.toggle('hidden', !isFs);
+          dom.btnFullscreen.classList.toggle('active-toggle', isFs);
+          setTimeout(resizeCanvas, 120);
+        };
+        document.addEventListener('fullscreenchange', syncFsIcon);
+        document.addEventListener('webkitfullscreenchange', syncFsIcon);
+
+        // Resize responsif menggunakan ResizeObserver & window resize
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resizeCanvas());
+          ro.observe(dom.stageContainer);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+      }
+
+      /* ============================================================
+         12. GAME LOOP UTAMA
+         ============================================================ */
+      let lastTime = 0;
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        updateGame(dt);
+        if (game.activeScreen === 'game') {
+          renderCanvas();
+        }
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        initRaindrops();
+        bindEvents();
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
